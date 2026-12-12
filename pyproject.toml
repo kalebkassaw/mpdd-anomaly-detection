@@ -6,14 +6,23 @@ readme = "README.md"
 authors = [
     { name = "Kaleb Kassaw", email = "kaleb@kalebkassaw.com" }
 ]
-requires-python = ">=3.15"
+requires-python = ">=3.14"
 dependencies = [
     "numpy>=2.5.5",
+    "opencv-python-headless>=5.1.0.95",
     "pillow>=13.0.0",
+    "torch>=2.15.0",
+    "torchvision>=0.29.2",
 ]
 
 [project.scripts]
 mpdd-anomaly-detection = "mpdd_anomaly_detection:main"
+
+[project.optional-dependencies]
+viz = [
+    "ipykernel>=7.4.0",
+    "matplotlib>=3.11.2",
+]
 
 [build-system]
 requires = ["uv_build>=0.12.5,<0.13.0"]
