@@ -27,20 +27,23 @@ class RemoveBackground(v2.Transform):
                 return inpt
             hwc = np.moveaxis(chw, -3, -1)
             if hwc.dtype != np.uint8:
+                # Scale [0, 1] floats to [0, 255] if needed
+                if np.issubdtype(hwc.dtype, np.floating) and hwc.max() <= 1.0:
+                    hwc = hwc * 255.0
                 hwc = np.clip(hwc, 0, 255).astype(np.uint8)
 
             rgba_hwc = remove_background_hsv(hwc, self.color_range)
             rgba_chw = np.moveaxis(rgba_hwc, -1, -3)
-            out = torch.from_numpy(rgba_chw).to(device=inpt.device)
+
+            # Return float [0.0, 1.0] tensor for downstream Normalize / ResNet
+            out = (
+                torch.from_numpy(rgba_chw).to(dtype=torch.float32, device=inpt.device)
+                / 255.0
+            )
 
             if isinstance(inpt, tv_tensors.Image):
                 return tv_tensors.Image(out)
             return out
-
-        if isinstance(inpt, np.ndarray):
-            return remove_background_hsv(inpt, self.color_range)
-
-        return inpt
 
 
 def remove_background_hsv(
