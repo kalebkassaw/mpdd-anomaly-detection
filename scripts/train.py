@@ -1,0 +1,58 @@
+import os
+
+# Keep CPU/fallback predictable on macOS
+os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
+
+from anomalib.data import Folder
+from anomalib.deploy import ExportType
+from anomalib.engine import Engine
+from anomalib.models import Patchcore
+from anomalib.pre_processing import PreProcessor
+from torchvision.transforms.v2 import Compose, Normalize, Resize
+
+
+def main() -> None:
+    datamodule = Folder(
+        name="bracket_black",
+        root="./data/bracket_black",
+        normal_dir="train/good",
+        num_workers=0,
+        abnormal_dir=["test/hole", "test/scratches"],
+        normal_test_dir="test/good",
+    )
+    datamodule.setup()
+
+    transform = Compose(
+        [
+            Resize((256, 256), antialias=True),
+            Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+        ]
+    )
+    pre_processor = PreProcessor(transform=transform)
+
+    model = Patchcore(
+        backbone="resnet18",
+        layers=["layer2", "layer3"],
+        pre_trained=True,
+        coreset_sampling_ratio=0.1,
+        num_neighbors=6,
+        pre_processor=pre_processor,
+    )
+
+    engine = Engine(
+        max_epochs=1,
+        accelerator="cpu",
+    )
+
+    engine.fit(datamodule=datamodule, model=model)
+    engine.test(datamodule=datamodule, model=model)
+
+    # Prefer ONNX or TORCH on Mac unless OpenVINO is explicitly installed and supported
+    engine.export(
+        model=model,
+        export_type=ExportType.TORCH,
+    )
+
+
+if __name__ == "__main__":
+    main()
