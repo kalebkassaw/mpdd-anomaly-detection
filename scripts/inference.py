@@ -12,6 +12,8 @@ from anomalib.pre_processing import PreProcessor
 from dotenv import load_dotenv
 from torchvision.transforms.v2 import Compose, Normalize, Resize
 
+from mpdd_anomaly_detection.utils.preprocess import RemoveBackground
+
 load_dotenv()
 
 
@@ -32,6 +34,7 @@ def main(args: InferenceArgs) -> None:
 
     transform = Compose(
         [
+            RemoveBackground(),
             Resize((256, 256), antialias=True),
             Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
         ]
