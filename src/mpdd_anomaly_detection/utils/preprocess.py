@@ -21,7 +21,7 @@ class RemoveBackground(v2.Transform):
 
     def transform(self, inpt: Any, params: dict[str, Any]) -> Any:
         if isinstance(inpt, (tv_tensors.Image, torch.Tensor)):
-            # Expects (..., C, H, W) tensor; convert to (H, W, C) uint8 for OpenCV
+            # Expects (..., C, H, W) tensor; convert to (..., H, W, C) uint8 for OpenCV
             chw = inpt.detach().cpu().numpy()
             if chw.ndim < 3:
                 return inpt
@@ -47,12 +47,20 @@ def remove_background_hsv(
     image: np.ndarray,
     color_range: tuple[tuple[int, int, int], tuple[int, int, int]],
 ) -> np.ndarray:
-    """Removes background pixels matching HSV color_range and returns (H, W, 4) uint8."""
-    rgb = image[..., :3]
+    """Removes background pixels matching HSV color_range and returns (..., H, W, 4) uint8."""
+    if image.ndim > 3:
+        return np.stack(
+            [remove_background_hsv(img, color_range) for img in image], axis=0
+        )
+
+    rgb = image[..., :3].astype(np.uint8, copy=False)
+    if rgb.shape[-1] == 1:
+        rgb = np.repeat(rgb, 3, axis=-1)
+
     hsv_image = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
     lower = np.array(color_range[0], dtype=np.uint8)
     upper = np.array(color_range[1], dtype=np.uint8)
     bkgd_mask = cv2.inRange(hsv_image, lower, upper)
 
     alpha = np.where(bkgd_mask > 0, 0, 255).astype(np.uint8)[..., None]
-    return np.concatenate([rgb.astype(np.uint8), alpha], axis=-1)
+    return np.concatenate([rgb, alpha], axis=-1)
