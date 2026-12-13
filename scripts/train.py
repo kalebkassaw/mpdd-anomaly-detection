@@ -10,6 +10,10 @@ from anomalib.models import Patchcore
 from anomalib.pre_processing import PreProcessor
 from torchvision.transforms.v2 import Compose, Normalize, Resize
 
+from mpdd_anomaly_detection.utils.preprocess import RemoveBackground
+
+REFERENCE_COLOR_RANGE_HSV = ((20, 80, 90), (82, 255, 220))
+
 
 def main() -> None:
     datamodule = Folder(
@@ -24,6 +28,7 @@ def main() -> None:
 
     transform = Compose(
         [
+            RemoveBackground(),
             Resize((256, 256), antialias=True),
             Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
         ]
@@ -40,7 +45,7 @@ def main() -> None:
     )
 
     engine = Engine(
-        max_epochs=1,
+        max_epochs=10,
         accelerator="cpu",
     )
 
