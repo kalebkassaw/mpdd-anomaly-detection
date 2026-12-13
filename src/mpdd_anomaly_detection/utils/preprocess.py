@@ -49,11 +49,13 @@ class RemoveBackground(v2.Transform):
 def remove_background_hsv(
     image: np.ndarray,
     color_range: tuple[tuple[int, int, int], tuple[int, int, int]],
+    fill_rgb: tuple[int, int, int] = (0, 0, 0),
 ) -> np.ndarray:
-    """Removes background pixels matching HSV color_range and returns (..., H, W, 4) uint8."""
+    """Removes background matching HSV color_range and returns (..., H, W, 3) uint8."""
     if image.ndim > 3:
         return np.stack(
-            [remove_background_hsv(img, color_range) for img in image], axis=0
+            [remove_background_hsv(img, color_range, fill_rgb) for img in image],
+            axis=0,
         )
 
     rgb = image[..., :3].astype(np.uint8, copy=False)
@@ -63,7 +65,7 @@ def remove_background_hsv(
     hsv_image = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
     lower = np.array(color_range[0], dtype=np.uint8)
     upper = np.array(color_range[1], dtype=np.uint8)
-    bkgd_mask = cv2.inRange(hsv_image, lower, upper)
+    bkgd_mask = cv2.inRange(hsv_image, lower, upper) > 0
 
-    alpha = np.where(bkgd_mask > 0, 0, 255).astype(np.uint8)[..., None]
-    return np.concatenate([rgb, alpha], axis=-1)
+    fill = np.array(fill_rgb, dtype=np.uint8).reshape(1, 1, 3)
+    return np.where(bkgd_mask[..., None], fill, rgb)
