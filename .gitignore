@@ -12,3 +12,14 @@ wheels/
 # Data and exploration
 data
 scratch.ipynb
+
+# Models and results
+model
+pred
+results
+
+# Anything marked 'ignore'
+ignore*
+
+# Environment variables (populate in setup instead)
+.env
