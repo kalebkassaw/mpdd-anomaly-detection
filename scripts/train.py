@@ -16,8 +16,6 @@ from torchvision.transforms.v2 import Compose, Normalize, Resize
 
 from mpdd_anomaly_detection.utils.preprocess import RemoveBackground
 
-REFERENCE_COLOR_RANGE_HSV = ((20, 80, 90), (82, 255, 220))
-
 
 class TrainingArgs(SimpleNamespace):
     image: str
