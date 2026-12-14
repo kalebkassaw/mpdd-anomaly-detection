@@ -1,3 +1,7 @@
+import argparse
+import os
+from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, cast
 
 import matplotlib.pyplot as plt
@@ -5,12 +9,29 @@ from anomalib.data import Batch, PredictDataset
 from anomalib.engine import Engine
 from anomalib.models import Patchcore
 from anomalib.pre_processing import PreProcessor
+from dotenv import load_dotenv
 from torchvision.transforms.v2 import Compose, Normalize, Resize
 
 from mpdd_anomaly_detection.utils.preprocess import RemoveBackground
 
+load_dotenv()
 
-def main() -> None:
+
+class ValidationArgs(SimpleNamespace):
+    image: str
+    ckpt: str
+    output: str
+
+
+def main(args: ValidationArgs) -> None:
+    image_path = Path(args.image)
+    ckpt_path = Path(args.ckpt)
+    default_out = (
+        image_path.parent / "pred" if image_path.is_file() else image_path / "pred"
+    )
+    output_path = Path(args.output) if args.output else default_out
+    output_path.mkdir(parents=True, exist_ok=True)
+
     transform = Compose(
         [
             RemoveBackground(),
@@ -34,14 +55,14 @@ def main() -> None:
 
     # Point to a single image path or a folder of new images
     dataset = PredictDataset(
-        path="./data/bracket_black/new_images",
+        path=image_path,
         image_size=(256, 256),
     )
 
     predictions = engine.predict(
         model=model,
         dataset=dataset,
-        ckpt_path="./results/Patchcore/bracket_black/latest/weights/lightning/model.ckpt",
+        ckpt_path=ckpt_path,
     )
 
     if predictions is None:
@@ -70,4 +91,15 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("image", type=str, help="path to image")
+    parser.add_argument(
+        "--ckpt",
+        type=str,
+        default=os.getenv("MPDD_MODEL_CKPT"),
+    )
+    parser.add_argument(
+        "--output", type=str, default="", help="path to output prediction results"
+    )
+    args = parser.parse_args(namespace=ValidationArgs())
+    main(args)
